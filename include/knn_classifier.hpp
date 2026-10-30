@@ -170,9 +170,9 @@ bool load_cifar_batch(const std::string& filename, std::vector<CIFARImage>& imag
  * @brief Convert a CIFARImage structure to the 2D pixel array format.
  *
  * @param cifar_image CIFAR-10 image structure.
- * @return PixelArray2D representation.
+ * @return Const reference to the 2D pixel array representation.
  */
-PixelArray2D cifar_to_pixel_array(const CIFARImage& cifar_image);
+const PixelArray2D& cifar_to_pixel_array(const CIFARImage& cifar_image);
 
 /**
  * @brief Calculate heuristic confidence score based on neighbor distances and vote distribution.

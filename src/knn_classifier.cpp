@@ -66,7 +66,7 @@ bool load_cifar_batch(const std::string& filename, std::vector<CIFARImage>& imag
     return true;
 }
 
-PixelArray2D cifar_to_pixel_array(const CIFARImage& cifar_image) {
+const PixelArray2D& cifar_to_pixel_array(const CIFARImage& cifar_image) {
     return cifar_image.data;
 }
 
@@ -116,8 +116,8 @@ std::vector<std::pair<double, size_t>> KNNClassifier::find_k_nearest(const CIFAR
         throw std::runtime_error("Training data not loaded");
     }
 
-    // Convert test image to pixel array
-    PixelArray2D test_array = cifar_to_pixel_array(test_image);
+    // Reference test image pixel array without deep copying
+    const PixelArray2D& test_array = cifar_to_pixel_array(test_image);
 
     // Compute distances to all training images in parallel
     std::vector<double> distances(training_images_.size());
@@ -131,13 +131,14 @@ std::vector<std::pair<double, size_t>> KNNClassifier::find_k_nearest(const CIFAR
             size_t idx = current_index.fetch_add(1);
             if (idx >= training_images_.size()) break;
 
-            // Convert training image to pixel array
-            PixelArray2D train_array = cifar_to_pixel_array(training_images_[idx]);
+            // Reference training image pixel array without copying
+            const PixelArray2D& train_array = cifar_to_pixel_array(training_images_[idx]);
 
-            // Compute percentage distance using Algorithm 5
+            // Compute percentage distance using Algorithm 5 sequential calculation
+            // to avoid spawning redundant worker threads per candidate image comparison
             try {
-                distances[idx] = algorithm5::percentage_distance_parallel(
-                    test_array, train_array, 1
+                distances[idx] = algorithm5::percentage_distance_sequential(
+                    test_array, train_array
                 );
             } catch (const std::exception& e) {
                 distances[idx] = std::numeric_limits<double>::max();

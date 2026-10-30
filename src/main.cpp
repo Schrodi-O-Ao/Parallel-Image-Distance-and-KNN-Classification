@@ -221,7 +221,7 @@ void demo_knn_classifier() {
         }
     }
     
-    PixelArray2D test_array = knn::cifar_to_pixel_array(test_img);
+    const PixelArray2D& test_array = knn::cifar_to_pixel_array(test_img);
     std::cout << "  Converted CIFAR image to pixel array: " << test_array.size() << "x" << test_array[0].size() << "\n";
 }
 
