@@ -85,3 +85,4 @@ data/cifar-10-batches-bin/
 # Benchmark outputs (regenerated on demand)
 benchmarks/results/*
 !benchmarks/results/*.png
+!benchmarks/results/*.csv
