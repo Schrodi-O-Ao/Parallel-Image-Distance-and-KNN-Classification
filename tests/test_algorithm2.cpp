@@ -1,6 +1,6 @@
 #include "../include/algorithm2.hpp"
 #include <iostream>
-#include <cassert>
+#include "test_assert.hpp"
 #include <random>
 
 void test_1d_distance_sequential() {
@@ -10,13 +10,13 @@ void test_1d_distance_sequential() {
     cis6007::PixelArray1D array2 = {100, 150, 200, 50, 75};
     
     double result = cis6007::algorithm2::euclidean_distance_1d_sequential(array1, array2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical arrays: " << result << " (expected 0.0)" << std::endl;
     
     array2 = {0, 0, 0, 0, 0};
     result = cis6007::algorithm2::euclidean_distance_1d_sequential(array1, array2);
     double expected = std::sqrt(100.0*100.0 + 150.0*150.0 + 200.0*200.0 + 50.0*50.0 + 75.0*75.0);
-    assert(std::abs(result - expected) < 1e-6);
+    TEST_ASSERT(std::abs(result - expected) < 1e-6);
     std::cout << "  Against zeros: " << result << " (expected " << expected << ")" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -29,13 +29,13 @@ void test_1d_distance_parallel() {
     cis6007::PixelArray1D array2 = {100, 150, 200, 50, 75};
     
     double result = cis6007::algorithm2::euclidean_distance_1d_parallel(array1, array2, 2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical arrays (2 threads): " << result << " (expected 0.0)" << std::endl;
     
     array2 = {0, 0, 0, 0, 0};
     double sequential = cis6007::algorithm2::euclidean_distance_1d_sequential(array1, array2);
     double parallel = cis6007::algorithm2::euclidean_distance_1d_parallel(array1, array2, 4);
-    assert(std::abs(sequential - parallel) < 1e-6);
+    TEST_ASSERT(std::abs(sequential - parallel) < 1e-6);
     std::cout << "  Parallel vs sequential match: " << parallel << " vs " << sequential << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -52,7 +52,7 @@ void test_1d_distance_large_array() {
     double result = cis6007::algorithm2::euclidean_distance_1d_parallel(array1, array2, 8);
     double end = cis6007::utils::get_timestamp_ms();
     
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Large identical arrays: " << result << " (expected 0.0)" << std::endl;
     std::cout << "  Computation time: " << (end - start) << " ms" << std::endl;
     
@@ -67,7 +67,7 @@ void test_sum_squared_differences() {
     
     double result = cis6007::algorithm2::sum_squared_differences_1d_parallel(array1, array2, 2);
     double expected = 25.0 + 25.0 + 25.0;  // (10-5)² + (20-15)² + (30-25)²
-    assert(std::abs(result - expected) < 1e-6);
+    TEST_ASSERT(std::abs(result - expected) < 1e-6);
     std::cout << "  Sum of squared differences: " << result << " (expected " << expected << ")" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -85,9 +85,9 @@ void test_different_thread_counts() {
     double result_8 = cis6007::algorithm2::euclidean_distance_1d_parallel(array1, array2, 8);
     
     // All should produce the same result
-    assert(std::abs(result_1 - result_2) < 1e-6);
-    assert(std::abs(result_2 - result_4) < 1e-6);
-    assert(std::abs(result_4 - result_8) < 1e-6);
+    TEST_ASSERT(std::abs(result_1 - result_2) < 1e-6);
+    TEST_ASSERT(std::abs(result_2 - result_4) < 1e-6);
+    TEST_ASSERT(std::abs(result_4 - result_8) < 1e-6);
     
     std::cout << "  Thread count 1: " << result_1 << std::endl;
     std::cout << "  Thread count 2: " << result_2 << std::endl;
@@ -103,26 +103,26 @@ void test_edge_cases() {
     
     cis6007::PixelArray1D empty1, empty2;
     double result = cis6007::algorithm2::euclidean_distance_1d_sequential(empty1, empty2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Empty arrays: " << result << " (expected 0.0)" << std::endl;
     
     cis6007::PixelArray1D single1 = {128};
     cis6007::PixelArray1D single2 = {128};
     result = cis6007::algorithm2::euclidean_distance_1d_sequential(single1, single2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Single element identical: " << result << " (expected 0.0)" << std::endl;
     
     cis6007::PixelArray1D array1 = {255};
     cis6007::PixelArray1D array2 = {0};
     result = cis6007::algorithm2::euclidean_distance_1d_sequential(array1, array2);
-    assert(result == 255.0);
+    TEST_ASSERT(result == 255.0);
     std::cout << "  Single element different: " << result << " (expected 255.0)" << std::endl;
     
     try {
         cis6007::PixelArray1D a = {1, 2, 3};
         cis6007::PixelArray1D b = {1, 2};
         cis6007::algorithm2::euclidean_distance_1d_sequential(a, b);
-        assert(false);  // Should not reach here
+        TEST_ASSERT(false);  // Should not reach here
     } catch (const std::invalid_argument& e) {
         std::cout << "  Size mismatch correctly detected" << std::endl;
     }

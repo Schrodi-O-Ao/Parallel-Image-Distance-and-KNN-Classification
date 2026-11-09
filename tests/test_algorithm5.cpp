@@ -1,6 +1,6 @@
 #include "../include/algorithm5.hpp"
 #include <iostream>
-#include <cassert>
+#include "test_assert.hpp"
 #include <cmath>
 
 void test_percentage_distance_sequential() {
@@ -10,12 +10,12 @@ void test_percentage_distance_sequential() {
     cis6007::PixelArray2D array2 = {{100, 150}, {200, 50}};
     
     double result = cis6007::algorithm5::percentage_distance_sequential(array1, array2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical arrays: " << result << " (expected 0.0)" << std::endl;
     
     array2 = {{0, 0}, {0, 0}};
     result = cis6007::algorithm5::percentage_distance_sequential(array1, array2);
-    assert(result > 0.0);
+    TEST_ASSERT(result > 0.0);
     std::cout << "  Different arrays: " << result << " (expected > 0.0)" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -28,13 +28,13 @@ void test_percentage_distance_parallel() {
     cis6007::PixelArray2D array2 = {{100, 150, 200}, {50, 75, 100}};
     
     double result = cis6007::algorithm5::percentage_distance_parallel(array1, array2, 2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical arrays (2 threads): " << result << " (expected 0.0)" << std::endl;
     
     array2 = {{0, 0, 0}, {0, 0, 0}};
     double sequential = cis6007::algorithm5::percentage_distance_sequential(array1, array2);
     double parallel = cis6007::algorithm5::percentage_distance_parallel(array1, array2, 4);
-    assert(std::abs(sequential - parallel) < 1e-6);
+    TEST_ASSERT(std::abs(sequential - parallel) < 1e-6);
     std::cout << "  Parallel vs sequential match: " << parallel << " vs " << sequential << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -54,7 +54,7 @@ void test_percentage_distance_images() {
     }
     
     double result = cis6007::algorithm5::percentage_distance_images(img1, img2, 2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical images: " << result << " (expected 0.0)" << std::endl;
     
     for (int i = 0; i < 50; ++i) {
@@ -64,7 +64,7 @@ void test_percentage_distance_images() {
     }
     
     result = cis6007::algorithm5::percentage_distance_images(img1, img2, 2);
-    assert(result > 0.0);
+    TEST_ASSERT(result > 0.0);
     std::cout << "  Different images: " << result << " (expected > 0.0)" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -77,14 +77,14 @@ void test_percentage_distance_detailed() {
     cis6007::PixelArray2D array2 = {{100, 150}, {200, 50}};
     
     cis6007::DistanceResult result = cis6007::algorithm5::percentage_distance_detailed(array1, array2, 2);
-    assert(result.distance == 0.0);
-    assert(result.confidence == 100.0);
+    TEST_ASSERT(result.distance == 0.0);
+    TEST_ASSERT(result.confidence == 100.0);
     std::cout << "  Identical arrays - Distance: " << result.distance << ", Confidence: " << result.confidence << std::endl;
     
     array2 = {{0, 0}, {0, 0}};
     result = cis6007::algorithm5::percentage_distance_detailed(array1, array2, 2);
-    assert(result.distance > 0.0);
-    assert(result.confidence < 100.0);
+    TEST_ASSERT(result.distance > 0.0);
+    TEST_ASSERT(result.confidence < 100.0);
     std::cout << "  Different arrays - Distance: " << result.distance << ", Confidence: " << result.confidence << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -94,15 +94,15 @@ void test_percentage_to_similarity() {
     std::cout << "Test 5: Percentage to similarity conversion" << std::endl;
     
     double similarity = cis6007::algorithm5::percentage_to_similarity(0.0);
-    assert(similarity == 100.0);
+    TEST_ASSERT(similarity == 100.0);
     std::cout << "  Zero distance -> 100% similarity" << std::endl;
     
     similarity = cis6007::algorithm5::percentage_to_similarity(50.0);
-    assert(similarity > 0.0 && similarity < 100.0);
+    TEST_ASSERT(similarity > 0.0 && similarity < 100.0);
     std::cout << "  50% distance -> " << similarity << "% similarity" << std::endl;
     
     similarity = cis6007::algorithm5::percentage_to_similarity(500.0);
-    assert(similarity >= 0.0);
+    TEST_ASSERT(similarity >= 0.0);
     std::cout << "  500% distance -> " << similarity << "% similarity (clamped)" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -112,19 +112,19 @@ void test_interpret_percentage_distance() {
     std::cout << "Test 6: Interpret percentage distance" << std::endl;
     
     std::string interpretation = cis6007::algorithm5::interpret_percentage_distance(2.0);
-    assert(interpretation.find("Very similar") != std::string::npos);
+    TEST_ASSERT(interpretation.find("Very similar") != std::string::npos);
     std::cout << "  2.0%: " << interpretation << std::endl;
     
     interpretation = cis6007::algorithm5::interpret_percentage_distance(10.0);
-    assert(interpretation.find("Similar") != std::string::npos);
+    TEST_ASSERT(interpretation.find("Similar") != std::string::npos);
     std::cout << "  10.0%: " << interpretation << std::endl;
     
     interpretation = cis6007::algorithm5::interpret_percentage_distance(40.0);
-    assert(interpretation.find("Different") != std::string::npos);
+    TEST_ASSERT(interpretation.find("Different") != std::string::npos);
     std::cout << "  40.0%: " << interpretation << std::endl;
     
     interpretation = cis6007::algorithm5::interpret_percentage_distance(150.0);
-    assert(interpretation.find("Extremely different") != std::string::npos);
+    TEST_ASSERT(interpretation.find("Extremely different") != std::string::npos);
     std::cout << "  150.0%: " << interpretation << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -141,10 +141,10 @@ void test_batch_percentage_distance() {
     };
     
     std::vector<double> results = cis6007::algorithm5::batch_percentage_distance(reference, comparisons, 2);
-    assert(results.size() == 3);
-    assert(results[0] == 0.0);
-    assert(results[1] > 0.0);
-    assert(results[2] > 0.0);
+    TEST_ASSERT(results.size() == 3);
+    TEST_ASSERT(results[0] == 0.0);
+    TEST_ASSERT(results[1] > 0.0);
+    TEST_ASSERT(results[2] > 0.0);
     
     std::cout << "  Batch comparison results: ";
     for (double r : results) {
@@ -163,19 +163,19 @@ void test_normalization() {
     cis6007::PixelArray2D array2 = {{0, 0}, {0, 0}};
     
     double result = cis6007::algorithm5::percentage_distance_sequential(array1, array2);
-    assert(std::abs(result - (10.0 / 255.0 * 100.0)) < 1e-6);
+    TEST_ASSERT(std::abs(result - (10.0 / 255.0 * 100.0)) < 1e-6);
 
     cis6007::PixelArray2D larger1(4, std::vector<cis6007::Pixel>(2, 10));
     cis6007::PixelArray2D larger2(4, std::vector<cis6007::Pixel>(2, 0));
     double larger_result = cis6007::algorithm5::percentage_distance_parallel(larger1, larger2, 2);
-    assert(std::abs(result - larger_result) < 1e-6);
+    TEST_ASSERT(std::abs(result - larger_result) < 1e-6);
 
     cis6007::Image image1(1, 1, 3);
     cis6007::Image image2(1, 1, 3);
     std::fill(image1.data[0].begin(), image1.data[0].end(), 10);
     std::fill(image2.data[0].begin(), image2.data[0].end(), 0);
     double image_result = cis6007::algorithm5::percentage_distance_images(image1, image2, 1);
-    assert(std::abs(result - image_result) < 1e-6);
+    TEST_ASSERT(std::abs(result - image_result) < 1e-6);
 
     std::cout << "  RMS percentage: " << result << "%; repeated dimensions and image overload agree" << std::endl;
     std::cout << "  PASSED" << std::endl << std::endl;

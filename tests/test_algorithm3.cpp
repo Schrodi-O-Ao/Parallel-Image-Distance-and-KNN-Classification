@@ -1,6 +1,6 @@
 #include "../include/algorithm3.hpp"
 #include <iostream>
-#include <cassert>
+#include "test_assert.hpp"
 #include <random>
 
 void test_2d_distance_sequential() {
@@ -10,13 +10,13 @@ void test_2d_distance_sequential() {
     cis6007::PixelArray2D array2 = {{100, 150}, {200, 50}};
     
     double result = cis6007::algorithm3::euclidean_distance_2d_sequential(array1, array2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical 2D arrays: " << result << " (expected 0.0)" << std::endl;
     
     array2 = {{0, 0}, {0, 0}};
     result = cis6007::algorithm3::euclidean_distance_2d_sequential(array1, array2);
     double expected = std::sqrt(100.0*100.0 + 150.0*150.0 + 200.0*200.0 + 50.0*50.0);
-    assert(std::abs(result - expected) < 1e-6);
+    TEST_ASSERT(std::abs(result - expected) < 1e-6);
     std::cout << "  Against zeros: " << result << " (expected " << expected << ")" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -29,13 +29,13 @@ void test_2d_distance_parallel() {
     cis6007::PixelArray2D array2 = {{100, 150, 200}, {50, 75, 100}};
     
     double result = cis6007::algorithm3::euclidean_distance_2d_parallel(array1, array2, 2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Identical arrays (2 threads): " << result << " (expected 0.0)" << std::endl;
     
     array2 = {{0, 0, 0}, {0, 0, 0}};
     double sequential = cis6007::algorithm3::euclidean_distance_2d_sequential(array1, array2);
     double parallel = cis6007::algorithm3::euclidean_distance_2d_parallel(array1, array2, 4);
-    assert(std::abs(sequential - parallel) < 1e-6);
+    TEST_ASSERT(std::abs(sequential - parallel) < 1e-6);
     std::cout << "  Parallel vs sequential match: " << parallel << " vs " << sequential << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -54,7 +54,7 @@ void test_2d_distance_large_image() {
     double result = cis6007::algorithm3::euclidean_distance_2d_parallel(array1, array2, 8);
     double end = cis6007::utils::get_timestamp_ms();
     
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Large identical 2D arrays: " << result << " (expected 0.0)" << std::endl;
     std::cout << "  Computation time: " << (end - start) << " ms" << std::endl;
     
@@ -69,7 +69,7 @@ void test_row_parallel() {
     
     double result = cis6007::algorithm3::euclidean_distance_2d_row_parallel(array1, array2, 2);
     double sequential = cis6007::algorithm3::euclidean_distance_2d_sequential(array1, array2);
-    assert(std::abs(result - sequential) < 1e-6);
+    TEST_ASSERT(std::abs(result - sequential) < 1e-6);
     std::cout << "  Row parallel vs sequential: " << result << " vs " << sequential << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -83,7 +83,7 @@ void test_nested_parallel() {
     
     double result = cis6007::algorithm3::euclidean_distance_2d_nested_parallel(array1, array2, 4, 2);
     double sequential = cis6007::algorithm3::euclidean_distance_2d_sequential(array1, array2);
-    assert(std::abs(result - sequential) < 1e-6);
+    TEST_ASSERT(std::abs(result - sequential) < 1e-6);
     std::cout << "  Nested parallel vs sequential: " << result << " vs " << sequential << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -94,20 +94,20 @@ void test_edge_cases() {
     
     cis6007::PixelArray2D empty1, empty2;
     double result = cis6007::algorithm3::euclidean_distance_2d_sequential(empty1, empty2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Empty 2D arrays: " << result << " (expected 0.0)" << std::endl;
     
     cis6007::PixelArray2D single1 = {{128}};
     cis6007::PixelArray2D single2 = {{128}};
     result = cis6007::algorithm3::euclidean_distance_2d_sequential(single1, single2);
-    assert(result == 0.0);
+    TEST_ASSERT(result == 0.0);
     std::cout << "  Single element identical: " << result << " (expected 0.0)" << std::endl;
     
     try {
         cis6007::PixelArray2D a = {{1, 2}, {3, 4}};
         cis6007::PixelArray2D b = {{1, 2}};
         cis6007::algorithm3::euclidean_distance_2d_sequential(a, b);
-        assert(false);
+        TEST_ASSERT(false);
     } catch (const std::invalid_argument& e) {
         std::cout << "  Row count mismatch correctly detected" << std::endl;
     }
@@ -116,7 +116,7 @@ void test_edge_cases() {
         cis6007::PixelArray2D a = {{1, 2}, {3, 4}};
         cis6007::PixelArray2D b = {{1}, {3}};
         cis6007::algorithm3::euclidean_distance_2d_sequential(a, b);
-        assert(false);
+        TEST_ASSERT(false);
     } catch (const std::invalid_argument& e) {
         std::cout << "  Width mismatch correctly detected" << std::endl;
     }

@@ -1,6 +1,6 @@
 #include "../include/algorithm4.hpp"
 #include <iostream>
-#include <cassert>
+#include "test_assert.hpp"
 #include <fstream>
 
 void test_mat_conversion() {
@@ -16,13 +16,13 @@ void test_mat_conversion() {
     
     cis6007::PixelArray2D array = cis6007::algorithm4::mat_to_pixel_array(test_mat);
     
-    assert(array.size() == 3);
-    assert(array[0].size() == 9);  // 3 pixels * 3 channels
+    TEST_ASSERT(array.size() == 3);
+    TEST_ASSERT(array[0].size() == 9);  // 3 pixels * 3 channels
     std::cout << "  Conversion successful: " << array.size() << "x" << array[0].size() << std::endl;
     
     cv::Mat reconstructed = cis6007::algorithm4::pixel_array_to_mat(array, 3);
-    assert(reconstructed.rows == 3);
-    assert(reconstructed.cols == 3);
+    TEST_ASSERT(reconstructed.rows == 3);
+    TEST_ASSERT(reconstructed.cols == 3);
     std::cout << "  Reconstruction successful" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -32,10 +32,10 @@ void test_image_structure() {
     std::cout << "Test 2: Image structure" << std::endl;
     
     cis6007::Image img(100, 100, 3);
-    assert(img.width == 100);
-    assert(img.height == 100);
-    assert(img.channels == 3);
-    assert(img.data.size() == 100);
+    TEST_ASSERT(img.width == 100);
+    TEST_ASSERT(img.height == 100);
+    TEST_ASSERT(img.channels == 3);
+    TEST_ASSERT(img.data.size() == 100);
     std::cout << "  Image structure created correctly" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -52,9 +52,9 @@ void test_resize_image() {
     }
     
     cis6007::Image resized = cis6007::algorithm4::resize_image(img, 50, 50);
-    assert(resized.width == 50);
-    assert(resized.height == 50);
-    assert(resized.channels == 3);
+    TEST_ASSERT(resized.width == 50);
+    TEST_ASSERT(resized.height == 50);
+    TEST_ASSERT(resized.channels == 3);
     std::cout << "  Image resized from 100x100 to 50x50" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -71,9 +71,9 @@ void test_grayscale_conversion() {
     }
     
     cis6007::Image gray = cis6007::algorithm4::convert_to_grayscale(img);
-    assert(gray.channels == 1);
-    assert(gray.width == 50);
-    assert(gray.height == 50);
+    TEST_ASSERT(gray.channels == 1);
+    TEST_ASSERT(gray.width == 50);
+    TEST_ASSERT(gray.height == 50);
     std::cout << "  Converted to grayscale: " << gray.channels << " channel" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -93,7 +93,7 @@ void test_image_comparison() {
     }
     
     double distance = cis6007::algorithm4::compare_images(img1, img2, 2);
-    assert(distance == 0.0);
+    TEST_ASSERT(distance == 0.0);
     std::cout << "  Identical images distance: " << distance << " (expected 0.0)" << std::endl;
     
     for (int i = 0; i < 50; ++i) {
@@ -103,7 +103,7 @@ void test_image_comparison() {
     }
     
     distance = cis6007::algorithm4::compare_images(img1, img2, 2);
-    assert(distance > 0.0);
+    TEST_ASSERT(distance > 0.0);
     std::cout << "  Different images distance: " << distance << " (expected > 0.0)" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
@@ -117,7 +117,7 @@ void test_edge_cases() {
     
     try {
         cis6007::algorithm4::compare_images(img1, img2, 1);
-        assert(false);
+        TEST_ASSERT(false);
     } catch (const std::invalid_argument& e) {
         std::cout << "  Dimension mismatch correctly detected" << std::endl;
     }
@@ -127,7 +127,7 @@ void test_edge_cases() {
     
     try {
         cis6007::algorithm4::compare_images(img3, img4, 1);
-        assert(false);
+        TEST_ASSERT(false);
     } catch (const std::invalid_argument& e) {
         std::cout << "  Channel mismatch correctly detected" << std::endl;
     }
