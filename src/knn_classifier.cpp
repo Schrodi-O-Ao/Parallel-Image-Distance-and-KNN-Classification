@@ -123,37 +123,47 @@ std::vector<std::pair<double, size_t>> KNNClassifier::find_k_nearest(const CIFAR
     std::vector<double> distances(training_images_.size());
     std::atomic<size_t> current_index(0);
     int threads_to_use = std::max(1, std::min(num_threads_, static_cast<int>(training_images_.size())));
-    std::vector<std::thread> threads;
-    threads.reserve(threads_to_use);
-
-    auto worker = [&]() {
-        while (true) {
-            size_t idx = current_index.fetch_add(1);
-            if (idx >= training_images_.size()) break;
-
-            // Reference training image pixel array without copying
+    if (threads_to_use == 1) {
+        for (size_t idx = 0; idx < training_images_.size(); ++idx) {
             const PixelArray2D& train_array = cifar_to_pixel_array(training_images_[idx]);
-
-            // Compute percentage distance using Algorithm 5 sequential calculation
-            // to avoid spawning redundant worker threads per candidate image comparison
             try {
-                distances[idx] = algorithm5::percentage_distance_sequential(
-                    test_array, train_array
-                );
-            } catch (const std::exception& e) {
+                distances[idx] = algorithm5::percentage_distance_sequential(test_array, train_array);
+            } catch (const std::exception&) {
                 distances[idx] = std::numeric_limits<double>::max();
             }
         }
-    };
+    } else {
+        std::vector<std::thread> threads;
+        threads.reserve(threads_to_use);
 
-    // Launch worker threads
-    for (int t = 0; t < threads_to_use; ++t) {
-        threads.emplace_back(worker);
-    }
+        auto worker = [&]() {
+            while (true) {
+                size_t idx = current_index.fetch_add(1);
+                if (idx >= training_images_.size()) break;
 
-    // Wait for all threads to complete
-    for (auto& thread : threads) {
-        thread.join();
+                // Reference training image pixel array without copying
+                const PixelArray2D& train_array = cifar_to_pixel_array(training_images_[idx]);
+
+                // Run sequential Algorithm 5 distance inside each outer worker thread to avoid oversubscription.
+                try {
+                    distances[idx] = algorithm5::percentage_distance_sequential(
+                        test_array, train_array
+                    );
+                } catch (const std::exception&) {
+                    distances[idx] = std::numeric_limits<double>::max();
+                }
+            }
+        };
+
+        // Launch worker threads
+        for (int t = 0; t < threads_to_use; ++t) {
+            threads.emplace_back(worker);
+        }
+
+        // Wait for all threads to complete
+        for (auto& thread : threads) {
+            thread.join();
+        }
     }
 
     // Create vector of (distance, index) pairs
@@ -229,6 +239,8 @@ double calculate_confidence(
     const std::vector<int>& labels,
     int predicted_label
 ) {
+    (void)labels;
+    (void)predicted_label;
     if (distances.empty() || labels.empty()) {
         return 0.0;
     }
@@ -263,6 +275,31 @@ double calculate_confidence(
     return confidence * 100.0;
 }
 
+// Return distance-weighted fraction of neighbor votes supporting the predicted label.
+double calculate_vote_confidence(
+    const std::vector<double>& distances,
+    const std::vector<int>& labels,
+    int predicted_label
+) {
+    if (distances.empty() || labels.empty() || distances.size() != labels.size()) {
+        return 0.0;
+    }
+    constexpr double eps = 1e-6;
+    double matching_weight = 0.0;
+    double total_weight = 0.0;
+    for (size_t i = 0; i < distances.size(); ++i) {
+        double weight = 1.0 / (std::max(0.0, distances[i]) + eps);
+        total_weight += weight;
+        if (labels[i] == predicted_label) {
+            matching_weight += weight;
+        }
+    }
+    if (total_weight <= 0.0) {
+        return 0.0;
+    }
+    return std::clamp((matching_weight / total_weight) * 100.0, 0.0, 100.0);
+}
+
 DistanceResult KNNClassifier::classify(const CIFARImage& test_image) {
     DistanceResult result;
 
@@ -295,8 +332,9 @@ DistanceResult KNNClassifier::classify(const CIFARImage& test_image) {
         result.label_name = "unknown";
     }
 
-    // Calculate confidence using the assignment formula
+    // Calculate both the assignment heuristic and distance-weighted vote confidence.
     result.confidence = calculate_confidence(neighbor_distances, neighbor_labels, result.label);
+    result.vote_confidence = calculate_vote_confidence(neighbor_distances, neighbor_labels, result.label);
 
     // Store average distance as the distance metric
     double avg_distance = 0.0;

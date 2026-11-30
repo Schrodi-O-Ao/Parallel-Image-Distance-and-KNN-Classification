@@ -188,6 +188,13 @@ double calculate_confidence(
     int predicted_label
 );
 
+/// Compute distance-weighted share of k nearest neighbors voting for the predicted label in [0, 100].
+double calculate_vote_confidence(
+    const std::vector<double>& distances,
+    const std::vector<int>& labels,
+    int predicted_label
+);
+
 /**
  * @brief Perform majority voting across k nearest neighbor labels.
  *

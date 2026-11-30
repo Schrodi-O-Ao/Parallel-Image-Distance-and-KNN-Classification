@@ -71,6 +71,11 @@ void test_confidence_calculation() {
     confidence = cis6007::knn::calculate_confidence(distances, labels, 1);
     TEST_ASSERT(confidence > 0.0 && confidence <= 100.0);
     std::cout << "  Confidence with split vote: " << confidence << "%" << std::endl;
+
+    double vote_unanimous = cis6007::knn::calculate_vote_confidence(distances, {1, 1, 1}, 1);
+    double vote_split = cis6007::knn::calculate_vote_confidence(distances, {1, 2, 1}, 1);
+    TEST_ASSERT(vote_unanimous > 99.9 && vote_split > 0.0 && vote_split < vote_unanimous);
+    std::cout << "  Vote confidence unanimous=" << vote_unanimous << "% split=" << vote_split << "%" << std::endl;
     
     std::cout << "  PASSED" << std::endl << std::endl;
 }

@@ -105,6 +105,24 @@ target_link_libraries(test_algorithm5 common_lib ${OpenCV_LIBS})
 add_executable(test_knn ${PROJECT_SOURCE_DIR}/tests/test_knn.cpp)
 target_link_libraries(test_knn common_lib ${OpenCV_LIBS})
 
+# Copy OpenCV runtime DLLs beside Windows executables so tests run without PATH edits.
+if(WIN32)
+    set(_all_exe_targets main knn_demo test_algorithm1 test_algorithm2 test_algorithm3 test_algorithm4 test_algorithm5 test_knn)
+    foreach(_exe_target IN LISTS _all_exe_targets)
+        foreach(_cv_lib IN LISTS OpenCV_LIBS)
+            if(TARGET ${_cv_lib})
+                get_target_property(_cv_type ${_cv_lib} TYPE)
+                if(_cv_type STREQUAL "SHARED_LIBRARY")
+                    add_custom_command(TARGET ${_exe_target} POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        $<TARGET_FILE:${_cv_lib}>
+                        $<TARGET_FILE_DIR:${_exe_target}>)
+                endif()
+            endif()
+        endforeach()
+    endforeach()
+endif()
+
 # Enable testing
 enable_testing()
 

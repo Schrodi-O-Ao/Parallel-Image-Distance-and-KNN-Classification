@@ -1,0 +1,55 @@
+name: C++ Build and CTest
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  windows-build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenCV via Chocolatey
+        shell: pwsh
+        run: |
+          choco install opencv -y
+
+      - name: Locate OpenCV CMake config and DLL directory
+        shell: pwsh
+        run: |
+          $configFile = Get-ChildItem -Path "C:\tools\opencv", "C:\opencv" -Filter "OpenCVConfig.cmake" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match "x64\\vc1[67]\\lib" } |
+            Select-Object -First 1
+          if (-not $configFile) {
+            $configFile = Get-ChildItem -Path "C:\tools\opencv", "C:\opencv" -Filter "OpenCVConfig.cmake" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          if (-not $configFile) {
+            throw "OpenCVConfig.cmake not found after Chocolatey install"
+          }
+          $cmakeDir = $configFile.DirectoryName
+          $binDir = Join-Path (Split-Path $cmakeDir -Parent) "bin"
+          Write-Host "Using OpenCV_DIR=$cmakeDir"
+          "OPENCV_DIR=$cmakeDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          if (Test-Path $binDir) {
+            $binDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR="$env:OPENCV_DIR"
+
+      - name: Build Release targets
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Run CTest suite
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure

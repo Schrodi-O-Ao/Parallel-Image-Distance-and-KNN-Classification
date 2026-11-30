@@ -78,10 +78,11 @@ struct Image {
 struct DistanceResult {
     double distance;         ///< Euclidean or mean percentage distance
     double confidence;       ///< Heuristic confidence score in [0, 100]
+    double vote_confidence;  ///< Distance-weighted neighbor vote share in [0, 100]
     int label;               ///< Predicted class label (-1 if unclassified)
     std::string label_name;  ///< Descriptive class label name
     
-    DistanceResult() : distance(0.0), confidence(0.0), label(-1) {}
+    DistanceResult() : distance(0.0), confidence(0.0), vote_confidence(0.0), label(-1) {}
 };
 
 /**
