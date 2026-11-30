@@ -4,7 +4,6 @@
 Write-Host "========================================"
 Write-Host "CIS6007 - Parallel Image Processing"
 Write-Host "Part 1: Algorithm Demonstrations"
-Write-Host "Student ID: ST20290339"
 Write-Host "========================================"
 Write-Host ""
 

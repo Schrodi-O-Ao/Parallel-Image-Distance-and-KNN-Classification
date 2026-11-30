@@ -1,5 +1,4 @@
 # CMakeLists.txt for CIS6007 Parallel Image Processing Project
-# Student ID: ST20290339
 
 cmake_minimum_required(VERSION 3.16)
 project(CIS6007_ParallelImageProcessing VERSION 1.0 LANGUAGES CXX)

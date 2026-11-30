@@ -4,7 +4,6 @@
 /**
  * @file algorithm4.hpp
  * @brief Algorithm 4: Real-world image loading via OpenCV and comparison via Algorithm 3.
- * @author ST20290339
  */
 
 #include "common.hpp"

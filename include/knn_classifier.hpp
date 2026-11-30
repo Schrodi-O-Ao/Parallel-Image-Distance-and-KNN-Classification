@@ -4,7 +4,6 @@
 /**
  * @file knn_classifier.hpp
  * @brief K-Nearest Neighbors (KNN) classifier for CIFAR-10 image classification.
- * @author ST20290339
  */
 
 #include "common.hpp"

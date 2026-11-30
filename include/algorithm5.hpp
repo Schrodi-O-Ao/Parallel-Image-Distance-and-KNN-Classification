@@ -4,7 +4,6 @@
 /**
  * @file algorithm5.hpp
  * @brief Percentage-distance (RMS of channel difference) algorithms.
- * @author ST20290339
  */
 
 #include "common.hpp"

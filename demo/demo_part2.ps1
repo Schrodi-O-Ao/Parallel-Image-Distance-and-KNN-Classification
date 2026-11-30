@@ -4,7 +4,6 @@
 Write-Host "========================================"
 Write-Host "CIS6007 - Parallel Image Processing"
 Write-Host "Part 2: KNN Classification on CIFAR-10"
-Write-Host "Student ID: ST20290339"
 Write-Host "========================================"
 Write-Host ""
 

@@ -4,7 +4,6 @@
 /**
  * @file common.hpp
  * @brief Common data structures, type definitions, and utilities for CIS6007.
- * @author ST20290339
  */
 
 // Standard library includes

@@ -6,7 +6,6 @@
 echo "========================================"
 echo "CIS6007 - Parallel Image Processing"
 echo "Part 2: KNN Classification on CIFAR-10"
-echo "Student ID: ST20290339"
 echo "========================================"
 echo ""
 

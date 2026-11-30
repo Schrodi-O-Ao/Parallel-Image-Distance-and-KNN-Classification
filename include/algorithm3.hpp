@@ -4,7 +4,6 @@
 /**
  * @file algorithm3.hpp
  * @brief Algorithm 3: Compare two 2D pixel arrays (images) using parallel computation.
- * @author ST20290339
  */
 
 #include "common.hpp"

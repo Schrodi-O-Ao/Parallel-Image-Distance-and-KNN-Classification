@@ -297,7 +297,6 @@ void demo_performance_comparison() {
 int main(int argc, char* argv[]) {
     std::cout << "========================================\n";
     std::cout << "CIS6007 - Parallel Image Processing\n";
-    std::cout << "Student ID: ST20290339\n";
     std::cout << "========================================\n";
     
     try {

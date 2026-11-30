@@ -4,7 +4,6 @@
 /**
  * @file algorithm1.hpp
  * @brief Pixel comparison algorithms (squared and absolute difference).
- * @author ST20290339
  */
 
 #include "common.hpp"

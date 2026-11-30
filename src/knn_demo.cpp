@@ -21,7 +21,6 @@ static void print_usage(const char* prog) {
 int main(int argc, char* argv[]) {
     std::cout << "========================================\n";
     std::cout << "CIS6007 - KNN Classification on CIFAR-10\n";
-    std::cout << "Student ID: ST20290339\n";
     std::cout << "========================================\n\n";
 
     if (argc < 2) {

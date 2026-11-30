@@ -4,7 +4,6 @@
 /**
  * @file parallel_utils.hpp
  * @brief Thread synchronization primitives, thread pool, and parallel reduction utilities.
- * @author ST20290339
  */
 
 #include "common.hpp"
