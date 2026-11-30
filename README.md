@@ -13,14 +13,14 @@ The distance algorithms build sequentially from single-pixel squared differences
 
 ```mermaid
 flowchart TD
-    PIXEL["Algorithm 1: Pixel Squared Difference<br/>(x - y)²"] --> ONE_D["Algorithm 2: 1D Parallel Euclidean Distance<br/>Chunked with atomic sum accumulator"]
+    PIXEL["Algorithm 1: Pixel Squared Difference<br/>(x - y)^2"] --> ONE_D["Algorithm 2: 1D Parallel Euclidean Distance<br/>Chunked with atomic sum accumulator"]
     ONE_D --> TWO_D["Algorithm 3: 2D Parallel Euclidean Distance<br/>Row-parallel (calls Alg 2 per row) + nested variant"]
     TWO_D --> IMAGE["Algorithm 4: OpenCV Image Handling<br/>Load, convert RGB/grayscale, resize, batch compare"]
-    TWO_D --> RMS_PERCENT["Algorithm 5: Percentage Distance<br/>Channel RMS / 255 × 100 (range 0–100%)"]
+    TWO_D --> RMS_PERCENT["Algorithm 5: Percentage Distance<br/>Channel RMS / 255 * 100 (range 0 to 100%)"]
     IMAGE --> RMS_PERCENT
     RMS_PERCENT --> KNN["KNN Classifier<br/>Brute-force query against 50,000 CIFAR-10 images"]
     KNN --> TOPK["Select Nearest k<br/>std::nth_element + partial sort"]
-    TOPK --> VOTE["Majority Vote Label<br/>+ assignment-prescribed heuristic confidence"]
+    TOPK --> VOTE["Majority Vote Label<br/>+ assignment formula + vote_confidence"]
 ```
 
 ### Concurrency Strategy
@@ -37,7 +37,8 @@ flowchart TD
 - **Algorithm 3 (`euclidean_distance_2d_parallel`):** Row-parallel 2D distance delegating row computations to Algorithm 2. Also provides a nested variant (`euclidean_distance_2d_nested_parallel`) with independent row and pixel thread pools.
 - **Algorithm 4 (`load_image`, `resize_image`, `batch_compare_images`):** OpenCV integration for image ingestion, BGR-to-RGB conversion, resizing, and atomic-index parallel batch comparisons.
 - **Algorithm 5 (`percentage_distance_parallel`, `percentage_distance_detailed`):** Computes root-mean-square (RMS) error across all stored channel values, normalizes by the 8-bit dynamic range ($255.0$), and scales to $0$–$100\%$.
-- **KNN Classifier (`KNNClassifier`):** Direct binary loader for CIFAR-10 batch files ($3{,}073$ bytes per record: 1-byte label + $3{,}072$ planar channel bytes interleaved into $32 \times 96$ rows). Brute-force evaluates queries against $50{,}000$ training images, finds the $k$ nearest via `std::nth_element`, and predicts labels by majority voting.
+- **KNN Classifier (`KNNClassifier`):** Direct binary loader for CIFAR-10 batch files ($3{,}073$ bytes per record: 1-byte label + $3{,}072$ planar channel bytes interleaved into $32 \times 96$ rows). Brute-force evaluates queries against $50{,}000$ training images, finds the $k$ nearest via `std::nth_element`, and predicts labels by majority voting, reporting both the assignment confidence formula and a companion distance-weighted vote share (`vote_confidence` in `DistanceResult`).
+- **Build & CI:** CMake copies `opencv_world*.dll` beside every built executable via a `POST_BUILD` rule on Windows so `ctest` and CLI binaries run cleanly without manual `PATH` edits. A GitHub Actions workflow (`.github/workflows/ci.yml`) configures, builds Release targets, and executes `ctest` on `windows-latest`.
 - **Test Suite:** Six executables using a custom `TEST_ASSERT` macro that actively evaluates expressions in both Debug and Release builds (preventing silent bypass via `NDEBUG`).
 
 ---
@@ -52,11 +53,11 @@ Timing was evaluated on a synthetic array of **1,000,000 elements**, taking the 
 
 | Threads | Time (ms) | Speedup | Parallel Efficiency |
 |---:|---:|---:|---:|
-| 1 | 1.3633 | 1.00× | 100% |
-| 2 | 0.7644 | 1.78× | 89% |
-| 4 | 0.5481 | 2.49× | 62% |
-| 8 | 0.6846 | 1.99× | 25% |
-| 16 | 1.0897 | 1.25× | 8% |
+| 1 | 1.3633 | 1.00x | 100% |
+| 2 | 0.7644 | 1.78x | 89% |
+| 4 | 0.5481 | 2.49x | 62% |
+| 8 | 0.6846 | 1.99x | 25% |
+| 16 | 1.0897 | 1.25x | 8% |
 
 *In this recorded run, 4 threads had the lowest time. The CSV does not record the CPU model or OS, so no hardware-specific conclusion is drawn. Raw data is stored in `benchmarks/results/benchmark_1d.csv` and visualized using `benchmarks/generate_plots.py`.*
 
@@ -68,23 +69,37 @@ Timing was evaluated on a synthetic array of **1,000,000 elements**, taking the 
 
 ### CIFAR-10 KNN Classification Results
 
-Classification performance was tested using the brute-force KNN classifier ($k = 5$, 4 distance threads) on the CIFAR-10 test batch:
+Classification performance was measured using the full 10,000-image CIFAR-10 test set against all 50,000 training images ($500{,}000{,}000$ image comparisons) with $k = 5$ and 16 worker threads (raw log committed in `benchmarks/results/knn_cifar10_10k.txt`):
 
-- **Subset Evaluated:** First 150 test images against all 50,000 training images ($7.5$ million image comparisons).
-- **Accuracy Achieved:** **34.00% ± 3.9%** ($51 / 150$ correct).
-- **Runtime:** **8.47 seconds** total (~$56.5\text{ ms}$ per test image).
+- **Test Images Evaluated:** All **10,000** test images (`3,398 / 10,000` correct).
+- **Overall Top-1 Accuracy:** **33.98% +/- 0.47%** (random chance is 10.00%).
+- **Total Runtime:** **393.0 seconds** (`392,981.73 ms`, **39.30 ms** per test image).
+
+#### Per-Class Accuracy (n = 1,000 per class)
+
+| Class | Correct | Accuracy |
+|---|---:|---:|
+| `ship` | 655 / 1,000 | 65.50% |
+| `airplane` | 537 / 1,000 | 53.70% |
+| `deer` | 514 / 1,000 | 51.40% |
+| `bird` | 452 / 1,000 | 45.20% |
+| `frog` | 248 / 1,000 | 24.80% |
+| `dog` | 220 / 1,000 | 22.00% |
+| `cat` | 217 / 1,000 | 21.70% |
+| `horse` | 210 / 1,000 | 21.00% |
+| `automobile` | 205 / 1,000 | 20.50% |
+| `truck` | 140 / 1,000 | 14.00% |
 
 #### Statistical Context & Claims Scope
 
-1. **Accuracy Baseline:** Raw-pixel $L_2$ Euclidean distance without feature extraction on CIFAR-10 achieves roughly **33%–35%** top-1 accuracy (chance is $10\%$). The measured result ($34.00\%$) aligns with academic baselines (e.g., Cornell CS 5670 / Stanford CS 231n).
-2. **Sample Size & Error Bars:** Evaluating $n = 150$ images yields a standard error of $\sigma = \sqrt{\frac{p(1-p)}{n}} \approx \sqrt{\frac{0.34 \times 0.66}{150}} \approx 3.9\%$. The CLI demo prints these error bounds directly at runtime and supports `--num-images N` to evaluate larger subsets.
-3. **Full Dataset Feasibility:** Classifying all 10,000 test images requires $10{,}000 \times 50{,}000 = 500{,}000{,}000$ image distance calculations ($\approx 1.54\text{ trillion}$ byte operations), which takes roughly 10–20 minutes on standard desktop hardware.
+1. **Accuracy Baseline:** Raw-pixel $L_2$ Euclidean distance without feature extraction on CIFAR-10 achieves roughly **33% to 35%** top-1 accuracy (matching standard academic baselines such as Cornell CS 5670 / Stanford CS 231n). Background color dominance favors uniform sky/water classes (`ship`, `airplane`) over textured vehicle classes (`truck`, `automobile`).
+2. **Error Bounds:** On $n = 10{,}000$ test images, binomial standard error is $\sigma = \sqrt{\frac{0.3398 \times 0.6602}{10000}} \approx 0.47\%$. The CLI supports `--num-images N`, `--threads T`, and `--quiet` flags.
 
 ---
 
-### The Assignment Confidence Score Heuristic
+### The Assignment Confidence Score vs `vote_confidence`
 
-The KNN implementation reports a confidence score derived from the course assignment formula:
+The KNN implementation preserves the course assignment formula in `DistanceResult::confidence`:
 
 $$\text{Confidence} = 1.0 - \frac{\min(d)}{k \cdot \sum_{i=1}^k d_i}$$
 
@@ -94,7 +109,7 @@ Where $\min(d)$ is the minimum percentage distance among the $k$ nearest neighbo
 > **Mathematical Limitation:**
 > Because $\min(d) \le \text{mean}(d) = \frac{\sum d}{k}$, the subtracted term satisfies:
 > $$\frac{\min(d)}{k \cdot \sum d} \le \frac{1}{k^2}$$
-> For $k = 5$, $\frac{1}{k^2} = 0.04$. Consequently, **the score is mathematically constrained to $\ge 96.0\%$ at all times** (clamped to $[96.0\%, 100.0\%]$), regardless of whether the neighbor votes are unanimous or divided. It is an arbitrary course formula and should **not** be treated as a calibrated statistical confidence or probability.
+> For $k = 5$, $\frac{1}{k^2} = 0.04$. Consequently, **this formula is mathematically constrained to $\ge 96.0\%$ at all times** (clamped to $[96.0\%, 100.0\%]$), regardless of whether neighbor votes agree or split. Alongside that untouched assignment field, `DistanceResult::vote_confidence` computes the distance-weighted neighbor vote share ($\frac{\sum_{i: y_i = \hat{y}} (d_i + \epsilon)^{-1}}{\sum_{j=1}^k (d_j + \epsilon)^{-1}} \times 100$) across $[0, 100]$ so callers have an informative consensus measure.
 
 ---
 
@@ -112,16 +127,16 @@ Where $\min(d)$ is the minimum percentage distance among the $k$ nearest neighbo
 
 - C++20 compliant compiler (MSVC 2019+, GCC 10+, or Clang 11+).
 - CMake 3.16 or newer.
-- OpenCV 4.x (C++ development libraries and headers).
+- OpenCV 4.x (prebuilt Windows `x64/vc16` package via Chocolatey `choco install opencv -y` or official installer, with `-DOpenCV_DIR` pointing to the directory containing `OpenCVConfig.cmake`; CMake copies the OpenCV runtime DLL beside all built executables automatically via `POST_BUILD`).
 - Python 3 with `matplotlib` (only required to regenerate benchmark plots).
 
 ### Build
 
 ```powershell
-# Configure (point OpenCV_DIR to your OpenCV CMake directory if not in system PATH)
-cmake -B build -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR="C:/path/to/opencv/build"
+# Configure (point OpenCV_DIR to your OpenCV CMake directory)
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR="C:/opencv/build/x64/vc16/lib"
 
-# Build all targets
+# Build all targets (also copies OpenCV runtime DLL next to executables)
 cmake --build build --config Release
 ```
 
@@ -131,11 +146,11 @@ cmake --build build --config Release
 # Run algorithm demos and 1D performance benchmark (generates benchmark_1d.csv)
 .\build\Release\main.exe
 
-# Run KNN classification on CIFAR-10 with default sample size (150 images)
+# Run KNN classification on CIFAR-10 (default sample size: 150 images)
 .\build\Release\knn_demo.exe data/cifar-10-batches-bin
 
-# Run KNN classification with custom sample size
-.\build\Release\knn_demo.exe data/cifar-10-batches-bin --num-images 500
+# Run full 10,000-image CIFAR-10 evaluation with 16 threads
+.\build\Release\knn_demo.exe data/cifar-10-batches-bin --num-images 10000 --threads 16 --quiet
 
 # Regenerate benchmark visualization plots from CSV
 python benchmarks/generate_plots.py
@@ -151,14 +166,14 @@ Run all six CTest test suites. The tests use `TEST_ASSERT` from `tests/test_asse
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-Expected output:
+Observed output after build:
 ```text
-1/6 Test #1: test_algorithm1 ..................   Passed    0.01 sec
-2/6 Test #2: test_algorithm2 ..................   Passed    0.05 sec
+1/6 Test #1: test_algorithm1 ..................   Passed    0.04 sec
+2/6 Test #2: test_algorithm2 ..................   Passed    0.04 sec
 3/6 Test #3: test_algorithm3 ..................   Passed    0.04 sec
-4/6 Test #4: test_algorithm4 ..................   Passed    0.09 sec
-5/6 Test #5: test_algorithm5 ..................   Passed    0.06 sec
-6/6 Test #6: test_knn .........................   Passed    1.53 sec
+4/6 Test #4: test_algorithm4 ..................   Passed    0.04 sec
+5/6 Test #5: test_algorithm5 ..................   Passed    0.03 sec
+6/6 Test #6: test_knn .........................   Passed    1.95 sec
 
 100% tests passed, 0 tests failed out of 6
 ```
@@ -169,7 +184,8 @@ Expected output:
 
 ```text
 .
-├── CMakeLists.txt              # CMake build configuration (C++20, OpenCV)
+├── .github/workflows/ci.yml    # Windows GitHub Actions CI (CMake + Release build + CTest)
+├── CMakeLists.txt              # CMake build configuration (C++20, OpenCV, POST_BUILD DLL copy)
 ├── README.md                   # Project documentation
 ├── include/
 │   ├── common.hpp              # Shared data types (Image, CIFARImage, DistanceResult)
@@ -187,8 +203,8 @@ Expected output:
 │   ├── algorithm4.cpp          # OpenCV image conversion and batch comparison
 │   ├── algorithm5.cpp          # RMS percentage distance implementation
 │   ├── common.cpp              # Common linkage
-│   ├── knn_classifier.cpp      # CIFAR-10 binary reader, parallel KNN, majority voting
-│   ├── knn_demo.cpp            # Interactive CIFAR-10 classification CLI demo
+│   ├── knn_classifier.cpp      # CIFAR-10 binary reader, parallel KNN, voting & vote_confidence
+│   ├── knn_demo.cpp            # CIFAR-10 classification CLI demo (--num-images, --threads, --quiet)
 │   ├── main.cpp                # Algorithm demonstrations and 1D performance benchmark
 │   └── parallel_utils.cpp      # Thread count estimation utility
 ├── tests/
@@ -198,12 +214,13 @@ Expected output:
 │   ├── test_algorithm3.cpp     # Test suite for Algorithm 3
 │   ├── test_algorithm4.cpp     # Test suite for Algorithm 4
 │   ├── test_algorithm5.cpp     # Test suite for Algorithm 5
-│   └── test_knn.cpp            # Test suite for KNN & CIFAR-10 loading
+│   └── test_knn.cpp            # Test suite for KNN, CIFAR-10 loading, & vote_confidence
 ├── benchmarks/
 │   ├── generate_plots.py       # Python script generating speedup & efficiency curves
 │   ├── README.md               # Benchmark execution guide
 │   └── results/
 │       ├── benchmark_1d.csv    # Benchmark timing output (1M elements)
+│       ├── knn_cifar10_10k.txt # Full 10,000-image CIFAR-10 classification output
 │       ├── speedup_curve.png   # Measured vs Amdahl speedup plot
 │       ├── execution_time.png  # Execution time bar chart
 │       └── efficiency.png      # Parallel efficiency bar chart

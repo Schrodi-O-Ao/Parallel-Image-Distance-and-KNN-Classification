@@ -86,3 +86,4 @@ data/cifar-10-batches-bin/
 benchmarks/results/*
 !benchmarks/results/*.png
 !benchmarks/results/*.csv
+!benchmarks/results/knn_cifar10_10k.txt
